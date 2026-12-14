@@ -113,7 +113,14 @@ def validate(stage: str) -> None:
     distribution = by_type["AWS::CloudFront::Distribution"][0][1]["Properties"]["DistributionConfig"]
     behavior = distribution["DefaultCacheBehavior"]
     check(behavior["ViewerProtocolPolicy"] == "redirect-to-https", "CloudFront redirige a HTTPS")
-    check(all("OriginAccessControlId" in o for o in distribution["Origins"]), "todos los orígenes usan OAC (sin OAI heredado)")
+    s3_origins = [o for o in distribution["Origins"] if "S3OriginConfig" in o]
+    api_origins = [o for o in distribution["Origins"] if "CustomOriginConfig" in o]
+    check(all("OriginAccessControlId" in o for o in s3_origins), "todos los orígenes S3 usan OAC (sin OAI heredado)")
+    check(all(o["CustomOriginConfig"]["OriginProtocolPolicy"] == "https-only" for o in api_origins), "los orígenes no S3 solo aceptan HTTPS")
+    for extra in distribution.get("CacheBehaviors", []):
+        check(extra["ViewerProtocolPolicy"] == "https-only", f"{extra['PathPattern']}: solo HTTPS")
+        check(extra["CachePolicyId"] == "4135ea2d-6df8-44a3-9df3-4b5a84be39ad", f"{extra['PathPattern']}: sin caché (respuestas por usuario)")
+    check("CustomErrorResponses" not in distribution or not api_origins, "los errores de la API no se reescriben a index.html")
     check(set(behavior["AllowedMethods"]) == {"GET", "HEAD"}, "CloudFront solo permite GET y HEAD")
     headers = by_type["AWS::CloudFront::ResponseHeadersPolicy"][0][1]["Properties"]["ResponseHeadersPolicyConfig"]["SecurityHeadersConfig"]
     check(headers["StrictTransportSecurity"]["AccessControlMaxAgeSec"] >= 31_536_000, "HSTS de al menos un año")

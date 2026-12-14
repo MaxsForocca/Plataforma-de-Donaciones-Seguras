@@ -29,6 +29,13 @@ Parameters:
     Type: CommaDelimitedList
     Default: "http://localhost:5173/"
     Description: URIs de redirección tras el cierre de sesión (https, salvo localhost).
+  SpaDomain:
+    Type: String
+    Default: d348jtx3xcjr7t.cloudfront.net
+    AllowedPattern: "^[a-z0-9]+\\.cloudfront\\.net$"
+    Description: >
+      Dominio de la distribución ya desplegada. Se pasa como parámetro porque ahora la distribución
+      depende de la API (origen /v1/*) y referenciarla desde la API crearía un ciclo.
 
 Conditions:
   IsAcademicStage: !Equals [!Ref Stage, academic]
@@ -53,7 +60,7 @@ Globals:
         ALLOWED_ORIGINS:
           !Join [
             ",",
-            [!Join [",", !Ref AllowedOrigins], !Sub "https://${SpaDistribution.DomainName}"],
+            [!Join [",", !Ref AllowedOrigins], !Sub "https://${SpaDomain}"],
           ]
 
 Resources:
@@ -226,7 +233,7 @@ Resources:
           ",",
           !Join [
             ",",
-            [!Join [",", !Ref CallbackUrls], !Sub "https://${SpaDistribution.DomainName}/callback"],
+            [!Join [",", !Ref CallbackUrls], !Sub "https://${SpaDomain}/callback"],
           ],
         ]
       LogoutURLs:
@@ -234,7 +241,7 @@ Resources:
           ",",
           !Join [
             ",",
-            [!Join [",", !Ref LogoutUrls], !Sub "https://${SpaDistribution.DomainName}/"],
+            [!Join [",", !Ref LogoutUrls], !Sub "https://${SpaDomain}/"],
           ],
         ]
       SupportedIdentityProviders:
@@ -306,7 +313,7 @@ Resources:
             ",",
             !Join [
               ",",
-              [!Join [",", !Ref AllowedOrigins], !Sub "https://${SpaDistribution.DomainName}"],
+              [!Join [",", !Ref AllowedOrigins], !Sub "https://${SpaDomain}"],
             ],
           ]
         AllowMethods:
@@ -804,6 +811,25 @@ Resources:
               Value: same-origin
               Override: true
 
+  # Piloto PQC: la SPA es una sola página; antes se resolvía con CustomErrorResponses, que también
+  # reescribiría los 403/404 de la API al compartir distribución.
+  SpaRouterFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "secure-donations-${Stage}-spa-router"
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Reescribe las rutas de la SPA a /index.html
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          if (request.uri.split('/').pop().indexOf('.') === -1) {
+            request.uri = '/index.html';
+          }
+          return request;
+        }
+
   SpaDistribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -820,6 +846,24 @@ Resources:
             OriginAccessControlId: !GetAtt SpaOriginAccessControl.Id
             S3OriginConfig:
               OriginAccessIdentity: ""
+          # Piloto PQC: la API se publica detrás de CloudFront (TLS 1.3 híbrido X25519MLKEM768).
+          - Id: api
+            DomainName: !Sub "${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+            OriginPath: !Sub "/${Stage}"
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols:
+                - TLSv1.2
+        CacheBehaviors:
+          - PathPattern: /v1/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # AllViewerExceptHostHeader
+            ResponseHeadersPolicyId: !Ref SpaResponseHeadersPolicy
         DefaultCacheBehavior:
           TargetOriginId: spa-s3
           ViewerProtocolPolicy: redirect-to-https
@@ -832,16 +876,9 @@ Resources:
           Compress: true
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized (gestionada por AWS)
           ResponseHeadersPolicyId: !Ref SpaResponseHeadersPolicy
-        # Enrutamiento de la SPA: S3 con OAC responde 403 a las claves inexistentes.
-        CustomErrorResponses:
-          - ErrorCode: 403
-            ResponseCode: 200
-            ResponsePagePath: /index.html
-            ErrorCachingMinTTL: 0
-          - ErrorCode: 404
-            ResponseCode: 200
-            ResponsePagePath: /index.html
-            ErrorCachingMinTTL: 0
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt SpaRouterFunction.FunctionMetadata.FunctionARN
         # Con el certificado por defecto de CloudFront la versión mínima de TLS no es configurable
         # (TLS 1.2 exige un dominio propio con certificado de ACM; fuera del alcance académico).
         ViewerCertificate:
@@ -995,7 +1032,10 @@ Outputs:
     Description: Prefijo de nombres de recursos para este stage
     Value: !Sub "secure-donations-${Stage}"
   ApiUrl:
-    Description: URL base de la API (valor de VITE_API_BASE_URL)
+    Description: URL base de la API (valor de VITE_API_BASE_URL), ahora a través de CloudFront
+    Value: !Sub "https://${SpaDistribution.DomainName}"
+  ApiDirectUrl:
+    Description: URL directa de API Gateway (intercambio de claves clásico); solo para comparar
     Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}"
   UserPoolId:
     Description: ID del User Pool de Cognito
