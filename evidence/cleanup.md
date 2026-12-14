@@ -15,7 +15,7 @@ Si el bucket de hosting de frontend contiene los artefactos de la build:
 ```bash
 # Reemplazar con el nombre real del bucket creado por el stack
 export BUCKET_NAME=$(aws cloudformation describe-stacks \
-  --stack-name donaciones-academic \
+  --stack-name secure-donations-academic \
   --query "Stacks[0].Outputs[?OutputKey=='FrontendBucketName'].OutputValue" \
   --output text)
 
@@ -25,7 +25,7 @@ aws s3 rm s3://${BUCKET_NAME} --recursive
 ### Paso 2: Ejecutar `sam delete`
 Eliminar la pila principal desplegada por AWS SAM:
 ```bash
-sam delete --stack-name donaciones-academic --no-prompts --region us-east-1
+sam delete --stack-name secure-donations-academic --no-prompts --region us-east-2
 ```
 *SAM eliminará automáticamente: API Gateway HTTP API, las 9 funciones Lambda, las 4 tablas DynamoDB, la distribución CloudFront, el rol OAC, las políticas IAM y el bucket S3 ahora vacío.*
 
@@ -33,21 +33,21 @@ sam delete --stack-name donaciones-academic --no-prompts --region us-east-1
 Si el User Pool fue creado de forma externa o tiene política `DeletionPolicy: Retain`:
 ```bash
 # Listar User Pools para confirmar estado
-aws cognito-idp list-user-pools --max-results 10 --region us-east-1
+aws cognito-idp list-user-pools --max-results 10 --region us-east-2
 
 # Si persiste, eliminarlo manualmente por su Id:
-aws cognito-idp delete-user-pool --user-pool-id <USER_POOL_ID> --region us-east-1
+aws cognito-idp delete-user-pool --user-pool-id <USER_POOL_ID> --region us-east-2
 ```
 
 ### Paso 4: Eliminar Grupos de Logs en CloudWatch Logs
 Aunque la plantilla configura una retención automática de 14 días (`RetentionInDays: 14`), para una limpieza inmediata:
 ```bash
 for log_group in $(aws logs describe-log-groups \
-  --log-group-name-prefix "/aws/lambda/donaciones-" \
+  --log-group-name-prefix "/aws/lambda/secure-donations-academic-" \
   --query "logGroups[*].logGroupName" \
-  --output text --region us-east-1); do
+  --output text --region us-east-2); do
   echo "Eliminando log group: ${log_group}"
-  aws logs delete-log-group --log-group-name "${log_group}" --region us-east-1
+  aws logs delete-log-group --log-group-name "${log_group}" --region us-east-2
 done
 ```
 
@@ -59,7 +59,7 @@ Ejecutar las siguientes consultas para certificar que la cuenta AWS no mantiene 
 
 | Servicio AWS | Comando de Verificación | Resultado Esperado |
 |---|---|---|
-| **CloudFormation** | `aws cloudformation describe-stacks --stack-name donaciones-academic` | `Stack with id ... does not exist` |
+| **CloudFormation** | `aws cloudformation describe-stacks --stack-name secure-donations-academic` | `Stack with id ... does not exist` |
 | **DynamoDB** | `aws dynamodb list-tables` | Ninguna tabla `Projects`, `Donations`, `Idempotency`, `Audit` |
 | **Lambda** | `aws lambda list-functions --query "Functions[?contains(FunctionName, 'donaciones')].FunctionName"` | `[]` (arreglo vacío) |
 | **API Gateway** | `aws apigatewayv2 get-apis --query "Items[?contains(Name, 'donaciones')].ApiId"` | `[]` (arreglo vacío) |

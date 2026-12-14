@@ -103,6 +103,12 @@ En cumplimiento de las pautas académicas de la asignatura y de la sección 10 d
 
 ---
 
+### Extensión 002: Auditoría (HU-10) y pantallas de gestor y auditor (Claude)
+- **Alcance:** `GET /v1/audit` con filtros por tipo y fecha, pantallas «Gestionar proyectos» y «Auditoría», navegación por rol y correcciones de despliegue (región us-east-2, banner `createRequire`, dependencia `@donaciones/shared`, comandos de limpieza).
+- **Resultado:** especificación en `specs/002-audit-and-management-ui/`, pruebas nuevas (backend, integración con DynamoDB Local y frontend) y contrato OpenAPI sincronizado. Verificado con las suites automatizadas; el despliegue y la prueba con un AUDITOR real en AWS los realiza una persona del equipo (tareas T222 y T223).
+
+---
+
 ## 4. Conclusiones sobre la Experiencia con IA
 
 1. **Eficiencia en la Generación de Pruebas Rigurosas:** La asistencia mediante LLMs permitió formular más de 1900 pruebas automatizadas cubriendo ramas de error, límites numéricos y vectores de ataque (inyección de campos extra, tokens alterados, colisiones hash).

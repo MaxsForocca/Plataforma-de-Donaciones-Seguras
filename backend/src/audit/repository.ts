@@ -1,24 +1,18 @@
 /**
- * Escritura de eventos de auditoría (T020). Solo se escribe (HU-10, consulta, queda diferida).
+ * Escritura de eventos de auditoría (T020). La consulta (HU-10) vive en `./query.ts`.
  *
  * Los eventos NUNCA contienen tokens, claves de idempotencia, `sub` en claro, datos personales ni
  * financieros: el actor se seudonimiza y los metadatos pasan por una lista de exclusión.
  */
 import { randomUUID } from "node:crypto";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
+import { AUDIT_EVENT_TYPES, AUDIT_OUTCOMES } from "@donaciones/shared";
 import { sha256Hex } from "@donaciones/shared/canonical";
 import type { DocClient, TransactItem } from "../shared/dynamodb";
 
-export const AUDIT_EVENT_TYPES = [
-  "PROJECT_CREATED",
-  "PROJECT_PUBLISHED",
-  "DONATION_CREATED",
-  "DONATION_CONFIRMED",
-  "DONATION_REJECTED",
-  "ACCESS_DENIED",
-] as const;
+export { AUDIT_EVENT_TYPES };
 export type AuditEventType = (typeof AUDIT_EVENT_TYPES)[number];
-export type AuditOutcome = "SUCCESS" | "DENIED";
+export type AuditOutcome = (typeof AUDIT_OUTCOMES)[number];
 
 export interface AuditEventInput {
   eventType: AuditEventType;

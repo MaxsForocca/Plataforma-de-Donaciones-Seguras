@@ -37,6 +37,8 @@ function renderApp(path: string, auth: AuthContextValue = fakeAuth(), strict = f
 
 const protectedPaths = [
   ["/me/donations", "Mis donaciones"],
+  ["/manage/projects", "Gestionar proyectos"],
+  ["/audit", "Auditoría"],
   ["/donate/abc", "Donar"],
   ["/donations/abc/simulate", "Simulación de donación"],
 ] as const;

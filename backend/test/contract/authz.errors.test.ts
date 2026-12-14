@@ -9,7 +9,7 @@ import { withAuth } from "../../src/authz/middleware";
 import { ACTIONS, authorizeOwned, type Action } from "../../src/authz/policies";
 import { jsonResponse } from "../../src/shared/http";
 import { createLogger } from "../../src/shared/logger";
-import { DONOR_A_SUB, DONOR_B_SUB, MANAGER_SUB } from "../helpers/fixtures";
+import { AUDITOR_SUB, DONOR_A_SUB, DONOR_B_SUB, MANAGER_SUB } from "../helpers/fixtures";
 import { loadOpenApi } from "../helpers/openapi";
 import { buildJwtEvent, FIXED_NOW_MS, TEST_CLIENT_ID, TEST_ISSUER } from "../helpers/setup";
 
@@ -27,6 +27,7 @@ const OPERATION_ACTION: Record<string, Action> = {
   simulateDonation: "donation:simulate",
   listMyDonations: "donation:list-own",
   getDonation: "donation:read-own",
+  listAuditEvents: "audit:read",
 };
 const OWNED = new Set(["getDonation", "simulateDonation"]);
 
@@ -46,7 +47,11 @@ const ALL_SCOPES = [
   "api/donations.read",
   "api/audit.read",
 ];
-const GROUP_FOR_ROLE = { DONANTE: DONOR_A_SUB, GESTOR: MANAGER_SUB } as const;
+const GROUP_FOR_ROLE = {
+  DONANTE: DONOR_A_SUB,
+  GESTOR: MANAGER_SUB,
+  AUDITOR: AUDITOR_SUB,
+} as const;
 
 function build(operationId: string) {
   const action = OPERATION_ACTION[operationId]!;

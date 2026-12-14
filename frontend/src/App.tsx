@@ -6,9 +6,11 @@
 import { Link, Route, Routes } from "react-router";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/Layout";
+import { AuditPage } from "./pages/AuditPage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { DonationPage } from "./pages/DonationPage";
 import { LoginCallbackPage } from "./pages/LoginCallbackPage";
+import { ManageProjectsPage } from "./pages/ManageProjectsPage";
 import { MyDonationsPage } from "./pages/MyDonationsPage";
 import { ProjectDetailPage } from "./pages/ProjectDetailPage";
 import { SimulationPage } from "./pages/SimulationPage";
@@ -40,6 +42,8 @@ export function AppRoutes() {
           <Route path="donate/:projectId" element={<DonationPage />} />
           <Route path="donations/:donationId/simulate" element={<SimulationPage />} />
           <Route path="me/donations" element={<MyDonationsPage />} />
+          <Route path="manage/projects" element={<ManageProjectsPage />} />
+          <Route path="audit" element={<AuditPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

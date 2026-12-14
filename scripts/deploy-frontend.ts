@@ -15,7 +15,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-export const REGION = "us-east-1";
+export const REGION = "us-east-2";
 const BUCKET = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const DISTRIBUTION = /^E[A-Z0-9]{8,20}$/;
 const STAGES = ["academic", "dev"] as const;

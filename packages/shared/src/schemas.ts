@@ -25,6 +25,17 @@ export const DONATION_STATUSES = [
 /** Resultados que el donante puede elegir al simular (estados terminales). */
 export const DONATION_OUTCOMES = ["CONFIRMADA_SIMULADA", "RECHAZADA_SIMULADA"] as const;
 
+/** Tipos de evento de auditoría (HU-10). Fuente única: el backend los reexporta. */
+export const AUDIT_EVENT_TYPES = [
+  "PROJECT_CREATED",
+  "PROJECT_PUBLISHED",
+  "DONATION_CREATED",
+  "DONATION_CONFIRMED",
+  "DONATION_REJECTED",
+  "ACCESS_DENIED",
+] as const;
+export const AUDIT_OUTCOMES = ["SUCCESS", "DENIED"] as const;
+
 export const ERROR_CODES = [
   "INVALID_REQUEST",
   "INVALID_AMOUNT",
@@ -53,6 +64,8 @@ export const roleSchema = z.enum(ROLES);
 export const projectStatusSchema = z.enum(PROJECT_STATUSES);
 export const donationStatusSchema = z.enum(DONATION_STATUSES);
 export const donationOutcomeSchema = z.enum(DONATION_OUTCOMES);
+export const auditEventTypeSchema = z.enum(AUDIT_EVENT_TYPES);
+export const auditOutcomeSchema = z.enum(AUDIT_OUTCOMES);
 
 /** Texto libre sin HTML (`<` y `>` no se admiten), recortado y con longitud acotada. */
 const plainText = (max: number) =>
@@ -101,6 +114,22 @@ export const donationSchema = z.strictObject({
   updatedAt: isoDateTimeSchema,
 });
 
+/**
+ * Evento de auditoría tal como lo ve el AUDITOR (HU-10). El actor va seudonimizado (`actor:<hash>`)
+ * y los metadatos ya pasaron por la lista de exclusión: nunca hay tokens, `sub` ni datos personales.
+ */
+export const auditEventSchema = z.strictObject({
+  eventId: z.string().min(1).max(128),
+  timestamp: isoDateTimeSchema,
+  eventType: auditEventTypeSchema,
+  requestId: z.string().min(1).max(128),
+  actorRef: z.string().min(1).max(128),
+  action: z.string().min(1).max(128),
+  resourceRef: z.string().min(1).max(128),
+  outcome: auditOutcomeSchema,
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+});
+
 // --- Solicitudes ------------------------------------------------------------------------------
 
 /** Alta de proyecto. Estricto: el cliente no puede fijar estado, acumulado ni propietario. */
@@ -147,6 +176,9 @@ export type ProjectSummary = z.infer<typeof projectSummarySchema>;
 export type Project = z.infer<typeof projectSchema>;
 export type ProjectStats = z.infer<typeof projectStatsSchema>;
 export type Donation = z.infer<typeof donationSchema>;
+export type AuditEventType = z.infer<typeof auditEventTypeSchema>;
+export type AuditOutcome = z.infer<typeof auditOutcomeSchema>;
+export type AuditEvent = z.infer<typeof auditEventSchema>;
 export type ProjectCreateRequest = z.infer<typeof projectCreateRequestSchema>;
 export type DonationCreateRequest = z.infer<typeof donationCreateRequestSchema>;
 export type DonationSimulateRequest = z.infer<typeof donationSimulateRequestSchema>;

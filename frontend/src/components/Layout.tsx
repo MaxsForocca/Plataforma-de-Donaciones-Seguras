@@ -10,7 +10,7 @@ const navLink = ({ isActive }: { isActive: boolean }) =>
 
 /** Estructura común: enlace de salto, encabezado con navegación, contenido y aviso académico. */
 export function Layout() {
-  const { status, error, login, logout } = useAuth();
+  const { status, groups, error, login, logout } = useAuth();
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
@@ -30,9 +30,20 @@ export function Layout() {
             <NavLink to="/" end className={navLink}>
               Catálogo
             </NavLink>
-            {status === "authenticated" && (
+            {status === "authenticated" && (groups.length === 0 || groups.includes("DONANTE")) && (
               <NavLink to="/me/donations" className={navLink}>
                 Mis donaciones
+              </NavLink>
+            )}
+            {/* Solo UX: mostrar u ocultar enlaces por grupo no es autorización; la decide el backend. */}
+            {status === "authenticated" && groups.includes("GESTOR") && (
+              <NavLink to="/manage/projects" className={navLink}>
+                Gestionar proyectos
+              </NavLink>
+            )}
+            {status === "authenticated" && groups.includes("AUDITOR") && (
+              <NavLink to="/audit" className={navLink}>
+                Auditoría
               </NavLink>
             )}
             {status === "authenticated" ? (

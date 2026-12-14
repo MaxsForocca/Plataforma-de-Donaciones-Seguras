@@ -289,7 +289,7 @@ async function main(argv: string[]): Promise<number> {
     options.endpoint
       ? {
           endpoint: options.endpoint,
-          region: "us-east-1",
+          region: "us-east-2",
           // Credenciales ficticias exclusivas del emulador local; no son credenciales de AWS.
           credentials: { accessKeyId: "local", secretAccessKey: "local" },
         }

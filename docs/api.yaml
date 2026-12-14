@@ -30,13 +30,12 @@ tags:
   - name: Donations
     description: Intenciones de donación simuladas, simulación e historial propio
   - name: Audit
-    description: Endpoint de auditoría diferido (HU-10), no incluido en el MVP
+    description: Consulta de eventos de auditoría (HU-10, extensión; solo AUDITOR)
 
 security:
   - cognitoOAuth: []
 
 x-deferred:
-  - GET /v1/audit (HU-10, extensión)
   - Autorización externalizada con Cedar/Verified Permissions (HU-12, extensión)
 
 paths:
@@ -226,6 +225,62 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 
+  /v1/audit:
+    get:
+      tags: [Audit]
+      operationId: listAuditEvents
+      summary: Consultar eventos de auditoría
+      description: |
+        Solo AUDITOR (con segundo factor TOTP). Devuelve los eventos más recientes primero, con el actor
+        seudonimizado y sin tokens, `sub` ni datos personales. Filtros opcionales por tipo y fecha; cualquier
+        otro parámetro, un tipo desconocido o un rango invertido responde 400.
+      security:
+        - cognitoOAuth: [api/audit.read]
+      x-required-group: AUDITOR
+      parameters:
+        - name: type
+          in: query
+          required: false
+          description: Uno o varios tipos de evento separados por coma (p. ej. `PROJECT_CREATED,DONATION_CONFIRMED`)
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          description: Inicio inclusivo, `YYYY-MM-DD` o instante ISO-8601 UTC (una fecha cubre el día UTC completo)
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          description: Fin inclusivo, `YYYY-MM-DD` o instante ISO-8601 UTC
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Máximo de eventos devueltos (los más recientes)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Eventos de auditoría
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEventList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /v1/donations/{donationId}:
     parameters:
       - $ref: "#/components/parameters/DonationId"
@@ -314,7 +369,7 @@ components:
             api/projects.write: Crear y publicar proyectos (GESTOR)
             api/donations.write: Crear donaciones y simular confirmación/rechazo (DONANTE)
             api/donations.read: Consultar el historial y las donaciones propias (DONANTE)
-            api/audit.read: Consultar auditoría (AUDITOR; HU-10 diferido)
+            api/audit.read: Consultar auditoría (AUDITOR; HU-10)
 
   parameters:
     ProjectId:
@@ -557,6 +612,51 @@ components:
       type: array
       items:
         $ref: "#/components/schemas/Donation"
+
+    AuditEvent:
+      type: object
+      required: [eventId, timestamp, eventType, requestId, actorRef, action, resourceRef, outcome]
+      additionalProperties: false
+      properties:
+        eventId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        eventType:
+          type: string
+          enum:
+            - PROJECT_CREATED
+            - PROJECT_PUBLISHED
+            - DONATION_CREATED
+            - DONATION_CONFIRMED
+            - DONATION_REJECTED
+            - ACCESS_DENIED
+        requestId:
+          type: string
+        actorRef:
+          type: string
+          description: Referencia seudonimizada del actor (`actor:<hash>`); no es el `sub`
+        action:
+          type: string
+        resourceRef:
+          type: string
+          description: "`projectId` o `donationId`"
+        outcome:
+          type: string
+          enum: [SUCCESS, DENIED]
+        metadata:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: number
+              - type: boolean
+
+    AuditEventList:
+      type: array
+      items:
+        $ref: "#/components/schemas/AuditEvent"
 
     DonationCreateRequest:
       type: object

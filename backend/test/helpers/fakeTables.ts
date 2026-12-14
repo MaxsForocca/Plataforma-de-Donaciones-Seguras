@@ -214,6 +214,27 @@ export function createFakeTables(
       }
       if (call.name === "QueryCommand") {
         const table = resolve(input.TableName);
+        if (table === "audit" && input.IndexName === undefined) {
+          // Consulta por clave de AuditEvents: `eventType = :t [AND sk BETWEEN|>=|<= ...]` (HU-10).
+          const values = input.ExpressionAttributeValues as Record<string, string>;
+          const expression = String(input.KeyConditionExpression);
+          let rows = [...data.audit.values()].filter((row) => row.eventType === values[":t"]);
+          if (expression === "eventType = :t AND sk BETWEEN :from AND :to") {
+            rows = rows.filter((row) => row.sk >= values[":from"]! && row.sk <= values[":to"]!);
+          } else if (expression === "eventType = :t AND sk >= :from") {
+            rows = rows.filter((row) => row.sk >= values[":from"]!);
+          } else if (expression === "eventType = :t AND sk <= :to") {
+            rows = rows.filter((row) => row.sk <= values[":to"]!);
+          } else if (expression !== "eventType = :t") {
+            return error("ValidationException", {
+              message: `Condición no soportada: ${expression}`,
+            });
+          }
+          rows.sort((a, b) => (a.sk < b.sk ? -1 : a.sk > b.sk ? 1 : 0));
+          if (input.ScanIndexForward === false) rows.reverse();
+          if (typeof input.Limit === "number") rows = rows.slice(0, input.Limit);
+          return { Items: rows.map((row) => structuredClone(row)) };
+        }
         const indexAttribute =
           input.IndexName === "status-createdAt"
             ? "status"

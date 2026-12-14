@@ -23,7 +23,8 @@ export interface OidcConfig {
   scope: string;
 }
 
-export const DEFAULT_SCOPE = "openid api/donations.read api/donations.write api/projects.write";
+export const DEFAULT_SCOPE =
+  "openid api/donations.read api/donations.write api/projects.write api/audit.read";
 
 export interface OidcEnv {
   VITE_OIDC_AUTHORITY?: string;
