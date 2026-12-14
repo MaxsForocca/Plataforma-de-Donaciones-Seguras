@@ -109,6 +109,15 @@ En cumplimiento de las pautas académicas de la asignatura y de la sección 10 d
 
 ---
 
+### Extensión 003: Piloto poscuántico, API detrás de CloudFront (Claude)
+- **Alcance:** el cambio de infraestructura del commit `730ef8c` (`infra/template.yaml` y `scripts/validate-template.py`: segundo origen y comportamiento `/v1/*` en CloudFront, parámetro `SpaDomain`, función de enrutamiento de la SPA y validaciones de plantilla) y los documentos de `specs/003-pqc-api-cloudfront/` y `evidence/pqc-cloudfront.md` se hicieron con asistencia de Claude (Claude Code).
+- **Orden del trabajo:** la especificación se redactó **después** de implementar el cambio, para documentarlo; no precedió a la implementación como en las fases anteriores.
+- **Despliegue:** lo autorizó un integrante del equipo y se ejecutó desde su sesión, con asistencia de Claude. El asistente no operó con credenciales propias ni desplegó por su cuenta.
+- **Verificación:** las comprobaciones del 2026-12-13 y 2026-12-14 (validación de plantilla, intercambio de claves, respuestas de la API, cabeceras, enrutamiento y latencia) las ejecutó y declaró el equipo; constan en `evidence/pqc-cloudfront.md`. La revisión por un integrante distinto del autor queda pendiente hasta el Pull Request (T033).
+- **Resultado:** especificación, plan, investigación, contrato, guía de verificación y lista de tareas en `specs/003-pqc-api-cloudfront/`; el authorizer y el código de la API no cambiaron.
+
+---
+
 ## 4. Conclusiones sobre la Experiencia con IA
 
 1. **Eficiencia en la Generación de Pruebas Rigurosas:** La asistencia mediante LLMs permitió formular más de 1900 pruebas automatizadas cubriendo ramas de error, límites numéricos y vectores de ataque (inyección de campos extra, tokens alterados, colisiones hash).
