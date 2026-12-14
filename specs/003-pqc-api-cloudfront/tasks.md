@@ -75,6 +75,7 @@ por la URL directa.
 - [ ] T034 [US2] Ejecutar por `ApiUrl` las pruebas negativas de seguridad y comparar con `ApiDirectUrl`: 401 con token expirado, con token alterado, de otro app client y con ID token; 403 con rol insuficiente (por ejemplo un donante en `/v1/audit`); y `donorSub`, `sub` o roles enviados por el cliente en el cuerpo, la consulta o cabeceras que no sean `Authorization`, rechazados o ignorados. El authorizer y el código de la API no cambiaron; se comprueba que CloudFront no altera el resultado (constitución, principio I y puertas de calidad; FR-003, FR-004). Registrar en `evidence/pqc-cloudfront.md`.
 - [ ] T035 [P] [US2] Enviar por CloudFront una solicitud `OPTIONS` a `/v1/projects` con `Origin` y `Access-Control-Request-Method`, y confirmar que llega al origen y devuelve las cabeceras de CORS esperadas (caso límite de la especificación, FR-007).
 - [ ] T036 [P] [US2] Comprobar que `http://<dominio>.cloudfront.net/` (SPA) redirige a HTTPS, a diferencia de `/v1/*`, que se rechaza (FR-006, segunda parte).
+- [x] T038 [US2] Revisar en `infra/template.yaml` que el comportamiento `/v1/*` declara los siete métodos (`GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE`) y que el comportamiento por defecto (SPA) permite solo `GET` y `HEAD` (FR-007). Revisado el 2026-12-14. Revisión manual de la plantilla; `scripts/validate-template.py` solo comprueba los métodos del comportamiento por defecto (observación 3 del plan).
 
 **Punto de control**: T015 completa la prueba de equivalencia y T034 la de seguridad; T010-T014 solos no las cubren.
 
@@ -129,11 +130,11 @@ por la URL directa.
 - **US3 (P2)** depende de T001 y T002 y reutiliza el 404 de T011 (T022).
 - **US4 (P2)** modifica el estado de la SPA publicada: hacerlo después de cerrar US1-US3 para no mezclar evidencias. T026 vuelve al estado normal.
 - **T033 (Pull Request)** se hace al final, tras T015, T025, T034, T037 y T032.
-- **Numeración**: T034-T037 se añadieron después de la primera versión y se ubican en su fase, por lo que sus IDs no siguen el orden del archivo.
+- **Numeración**: T034-T038 se añadieron después de la primera versión y se ubican en su fase, por lo que sus IDs no siguen el orden del archivo.
 
 ```text
 T001, T002 (hechas) ─┬─ T006 (hecha), T007-T009           [US1]
-                     ├─ T010-T014 (hechas), T015-T019, T034-T036 [US2]
+                     ├─ T010-T014 (hechas), T015-T019, T034-T036, T038 [US2]
                      ├─ T020-T023                          [US3]
                      └─ T024-T027 (tras US1-US3)           [US4]
 T004, T005 ──────────────────────────── independientes de AWS
@@ -165,19 +166,19 @@ equivalentes; falta T015.
 
 | Concepto | Cantidad |
 |---|---|
-| Tareas totales | 37 |
-| Hechas | 17 (T001-T007, T010-T014, T019-T021, T024, T028) |
+| Tareas totales | 38 |
+| Hechas | 18 (T001-T007, T010-T014, T019-T021, T024, T028, T038) |
 | Pendientes | 20 |
 | Preparación / Base común | 3 / 2 (todas hechas) |
-| US1 / US2 / US3 / US4 | 4 / 13 / 4 / 4 |
-| Hechas por historia | US1 2 de 4; US2 6 de 13; US3 2 de 4; US4 1 de 4 |
+| US1 / US2 / US3 / US4 | 4 / 14 / 4 / 4 |
+| Hechas por historia | US1 2 de 4; US2 7 de 14; US3 2 de 4; US4 1 de 4 |
 | Cierre | 7 (hecha: T028) |
 
 ## Notas
 
-- Las 17 marcadas provienen de la declaración del equipo (2026-12-13 y 2026-12-14); esta sesión no
-  volvió a ejecutarlas. Los resultados están en `evidence/pqc-cloudfront.md`.
-- Las cuatro tareas nuevas (T034-T037) están sin marcar: no se ha verificado nada de ellas.
+- Las 18 marcadas provienen de verificaciones declaradas (2026-12-13 y 2026-12-14); esta sesión no
+  volvió a ejecutarlas. Quién ejecutó cada una consta en `AI_USAGE.md`. Los resultados están en `evidence/pqc-cloudfront.md`.
+- T034-T037 están sin marcar: no se ha verificado nada de ellas. T038 (FR-007) se añadió ya revisada.
 - T015 sigue sin marcar: cuatro comparaciones coinciden; falta la de auditoría con rol de auditor.
 - T007 y T028 combinan medidas de días distintos (directa el 2026-12-13, CloudFront el 2026-12-14).
 - Siguen sin hacer el ensayo de reversión (T025, T026) y el Pull Request (T033).

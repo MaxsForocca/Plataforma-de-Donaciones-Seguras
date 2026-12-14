@@ -34,6 +34,7 @@ documento las registra; no las reejecutó quien lo redactó. Guía de pruebas:
 | `cfn-lint` | Sin hallazgos |
 | `SpaDomain` | Validado con el patrón `^[a-z0-9]+\.cloudfront\.net$`; usa el dominio desplegado |
 | Salidas | La plantilla declara `ApiUrl` y `ApiDirectUrl` |
+| Métodos (FR-007, T038) | `/v1/*` declara los siete métodos; el comportamiento por defecto solo `GET` y `HEAD` (revisión manual, 2026-12-14) |
 
 ## Intercambio de claves (T006, T007)
 
